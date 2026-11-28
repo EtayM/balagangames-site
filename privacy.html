@@ -13,14 +13,14 @@
 <main><article>
   <a class="back" href="index.html">&larr; Balagan Games</a>
   <h1>Privacy Policy</h1>
-  <p class="meta">Effective date: October 31, 2026 &middot; Applies to: <strong>Sneaklings — Paint Hide &amp; Seek</strong> and other Balagan Games titles</p>
+  <p class="meta">Effective date: DATE_OF_PUBLISH &middot; Applies to: <strong>Sneaklings — Paint Hide &amp; Seek</strong> and other Balagan Games titles</p>
 
   <p><strong>The short version:</strong> Sneaklings has no user accounts and no ads. It sends
   anonymous game statistics and crash reports so we can fix bugs and make the game better; you
-  can turn this off in Settings (ANALYTICS). We do not run our own servers and do not sell your
-  personal data. The only
-  information we look at is what a player report contains, and we use it only to keep
-  the game safe. Online play and purchases are handled by the platform services
+  can turn this off in Settings (ANALYTICS). WANTED, the game's solo mode, keeps your posters,
+  your player name and your progress on our own game server so other players can hunt them
+  (see "WANTED"). We do not sell your personal data, and we look at what players share only to
+  keep the game safe. Online play and purchases are handled by the platform services
   described below. Playing online also means agreeing to our
   <a href="terms.html">Terms of Use</a>.</p>
 
@@ -36,7 +36,8 @@
     <li>We do not track you across other apps or websites, and we do not use advertising
     identifiers.</li>
     <li>We do not sell, rent, or share personal data with third parties for marketing.</li>
-    <li>We do not operate servers that store your data.</li>
+    <li>We do not keep anything about you on our own server beyond what WANTED needs to work
+    (see "WANTED").</li>
   </ul>
 
   <h2>Online multiplayer (Epic Online Services)</h2>
@@ -103,6 +104,44 @@
   with that room's host so the game can keep you apart. The game also remembers on your
   device that you agreed to the Terms of Use.</p>
 
+  <h2>WANTED (posters, hunts, the Daily Hunt and the weekly race)</h2>
+  <p>In WANTED you paint a hiding spot and put it up as a poster for other players to hunt, and
+  you hunt theirs. To make that work, the game talks to our own game server, which runs on
+  <strong>Cloudflare</strong> (Cloudflare, Inc., acting on our behalf under its
+  <a href="https://www.cloudflare.com/privacypolicy/" rel="noopener">privacy policy</a>). It
+  needs no account: the game makes a random key on your device the first time you open WANTED.
+  The server keeps:</p>
+  <ul>
+    <li><strong>Your posters:</strong> the painting (as the brush strokes you made), the map,
+    the spot and the shape you wore, the bounty you set and what happened to it. Hides you paint
+    in online rooms also wait in your UP NEXT line, so you can put them up later; one not put up
+    within 7 days is deleted.</li>
+    <li><strong>Your player name, your look</strong> (the design or painting you wear as a
+    hunter, and your title and badge) and your progress (levels, rewards, totals, the Daily Hunt's
+    results).</li>
+    <li><strong>Your ban code and device code</strong> (described under "Online multiplayer"),
+    so bans and blocks also work in WANTED.</li>
+    <li><strong>What each hunt did:</strong> which posters you found or missed, and how close you
+    came to each. A poster's owner sees which hunters came by, under their player names, and how
+    close they got.</li>
+    <li><strong>A notification token</strong>, only if you say yes to WANTED NUDGES: the code your
+    phone's notification service gives the game, so we can tell you when a hunter found or missed
+    your poster. It is sent through Google's Firebase Cloud Messaging on Android and Apple's push
+    service on iPhone. Turning WANTED NUDGES off in Settings deletes it from our server.</li>
+  </ul>
+  <p><strong>What other players see:</strong> your posters, your player name and your look on
+  them, and, on the weekly race in MOST WANTED, your name, look, levels and the bounty you
+  collected or claimed that week. A top-three finish is kept as a medal on your profile.</p>
+  <p><strong>What the server never keeps:</strong> your IP address (it only uses a scrambled form
+  of it, changed every day, to stop floods of requests), your device's own identifiers, your
+  email, or anything about you outside the game.</p>
+  <p><strong>Reports:</strong> anyone can report a poster or a hunter's painted look. A report
+  goes to our server with the reason picked, and hides the poster from everyone until we have
+  looked at it. We use reports only to moderate the game.</p>
+  <p><strong>Deleting it:</strong> TAKE DOWN on one of your posters deletes it from the server.
+  To delete everything WANTED keeps about you, email us (Settings &rarr; FEEDBACK in the game, or
+  the address below) with your player name and one of your posters' maps, and we will delete it.</p>
+
   <h2>Game statistics and crash reports</h2>
   <p>To find bugs and learn what to improve, the game sends us anonymous statistics about how
   it is played, and a report when it crashes or hits an error.</p>
@@ -160,15 +199,17 @@
   we recommend that younger teens play with people they know.</p>
 
   <h2>Data security and retention</h2>
-  <p>We do not store personal data on servers of our own. Player reports are kept in
-  Epic's service only as long as we need them to moderate. Ban codes and device codes stay
+  <p>WANTED's server deletes a player's posters and hunt records once they haven't played for
+  180 days; each hunt's details (who came by and how close) are kept 30 days, and WANTED reports
+  90 days after we decide on them. A painted look is kept until you ask us to delete it. Player
+  reports from online rooms are kept in Epic's service only as long as we need them to moderate. Ban codes and device codes stay
   on the ban list for as long as the ban lasts. Game statistics are kept for up to one year.
   Crash reports are deleted automatically after 30 days. Data processed by Epic Games or the
   platform stores is governed by their policies, linked above.</p>
 
   <h2>Your rights</h2>
   <p>Depending on where you live (for example under the GDPR or similar laws), you may
-  have rights to access, correct, or delete personal data. For reports or bans that
+  have rights to access, correct, or delete personal data. For WANTED, reports or bans that
   concern you, email us. Requests concerning other multiplayer or purchase data should be
   directed to Epic Games or your platform store. If you are unsure, email us and we will
   point you the right way. Because the game statistics and crash reports are anonymous, we
