@@ -192,6 +192,7 @@ details b { color: var(--ink); }
 .closing h2 { font-size: clamp(30px, 5vw, 50px); }
 .closing p { color: var(--sub-on-dark); max-width: 38em; font-size: 18px; margin-top: 10px; }
 .closing .addr { margin-top: 12px; font-size: 15px; }
+.candy.steam { background: var(--cyan); color: var(--ink); }
 footer.site { padding: 0 0 30px; color: var(--sub-on-dark); font-size: 15px; }
 footer.site .wrap { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: space-between; }
 footer.site nav { display: flex; flex-wrap: wrap; gap: 8px 18px; }
