@@ -189,7 +189,7 @@ footer.site { padding: 0 0 30px; color: var(--sub-on-dark); font-size: 15px; }
 footer.site .wrap { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: space-between; }
 footer.site nav { display: flex; flex-wrap: wrap; gap: 8px 18px; }
 
-@media (max-width: 760px) {
+@media (max-width: 899px) {
   .step { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
