@@ -48,7 +48,7 @@
       <div class="loop old"><video data-src="media/creators/fix_show.mp4" poster="media/creators/fix_show.jpg" muted loop playsinline></video></div>
       <h3>Hiding means dead air</h3>
       <p class="fixed"><span class="stampfix">FIXED</span>While you hide, chat watches a show.</p>
-      <p>Last round's paint jobs, catches and close calls, beside the clock and the seeker getting ready.</p>
+      <p>Last round's paint jobs, catches and close calls, replayed.</p>
     </article>
     <article class="fix">
       <div class="loop live"><video data-src="media/creators/fix_talk.mp4" poster="media/creators/fix_talk.jpg" muted loop playsinline></video>
@@ -69,13 +69,11 @@
   <p class="lead big">Other streamer modes hide your screen, and chat waits. Yours puts on a show.</p>
 
   <div class="band"><span class="pill old">WHILE YOU HIDE</span><h3>Hiding can take minutes. Your stream fills them.</h3></div>
-  <div class="tiles">
+  <div class="tiles three">
     <article class="tile"><div class="loop tall old"><video data-src="media/creators/m_jobs.mp4" poster="media/creators/m_jobs.jpg" muted loop playsinline></video></div>
-      <h3>Every paint job</h3><p>Last round's disguises, replayed stroke by stroke where each hider stood. Yours comes first, mistakes and undos included, then how each one ended: NEVER FOUND or BUSTED.</p></article>
+      <h3>Every paint job</h3><p>Last round's disguises, replayed stroke by stroke where each hider stood, then how each one ended: NEVER FOUND or BUSTED.</p></article>
     <article class="tile"><div class="loop tall old"><video data-src="media/creators/m_moments.mp4" poster="media/creators/m_moments.jpg" muted loop playsinline></video></div>
-      <h3>Catches and close calls</h3><p>Every catch, close up, with who caught who. Then the close calls, when the seeker walked right past someone, and the standings.</p></article>
-    <article class="tile"><div class="loop tall live"><video data-src="media/creators/m_backstage.mp4" poster="media/creators/m_backstage.jpg" muted loop playsinline></video></div>
-      <h3>Backstage, live</h3><p>The clock, how many hiders are ready, and the seeker dressing up for the hunt, live.</p></article>
+      <h3>Catches and close calls</h3><p>Every catch, close up. Then the close calls, when the seeker walked right past someone.</p></article>
     <article class="tile"><div class="loop tall match"><video data-src="media/creators/m_thismatch.mp4" poster="media/creators/m_thismatch.jpg" muted loop playsinline></video></div>
       <h3>Round 1: THIS MATCH</h3><p>No last round yet, so chat tours the map, meets the players and learns how the game works.</p></article>
   </div>
@@ -233,9 +231,9 @@ if (!reduced) {
 
 /* Two windows: three moments, both windows at once */
 var PHASES = [
-  { k: "hunt", name: "Hunt", s: 10.6, say: "You hold still. Chat sees what the seeker sees, through the same fog, even with the seeker standing right beside you." },
-  { k: "hide", name: "Hide", s: 14, say: "You paint in secret, and chat watches the show: last round's paint jobs, catches and close calls, beside the clock. In round 1, chat meets the map and the players." },
-  { k: "reveal", name: "Reveal", s: 9.6, say: "Now every spot is public, so both windows show the same thing. The camera tours every hider." }
+  { k: "hunt", name: "Hunt", s: 10, say: "You hold still. Chat sees what the seeker sees, through the same fog, even with the seeker standing right beside you." },
+  { k: "hide", name: "Hide", s: 9.8, say: "You paint in secret, and chat watches the show: last round's paint jobs, catches and close calls, beside the clock. In round 1, chat meets the map and the players." },
+  { k: "reveal", name: "Reveal", s: 10.1, say: "Now every spot is public, so both windows show the same thing. The camera tours every hider." }
 ];
 var picM = $("picMain"), picS = $("picStream"), phasesEl = $("phases");
 var phaseIdx = 0, phaseT = 0, lastTick = 0, windowsVisible = false;
