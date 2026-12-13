@@ -7,14 +7,11 @@
   // The game's guide rules (scripts/rules/guide_rules.gd): how near the line counts as painted, how much
   // of the line has to be, and its last samples always have to be, so a stroke can't end early.
   var REACH = 0.06 * N, MATCH = 0.7, TAIL = 3;
-  var ARMS = ["exact", "assist"];
 
-  // "?boost5&p=exact&test=1" -> {arm: "exact", test: true}. No (or an unknown) p: a coin toss.
-  function options(search, random) {
+  // "?boost5&p=exact&test=1" -> {arm: "exact", test: true}. Everyone gets "assist"; "exact" is kept behind ?p=exact.
+  function options(search) {
     var q = new URLSearchParams(search || "");
-    var arm = q.get("p");
-    if (ARMS.indexOf(arm) < 0) arm = random < 0.5 ? "exact" : "assist";
-    return { arm: arm, test: q.has("test") };
+    return { arm: q.get("p") === "exact" ? "exact" : "assist", test: q.has("test") };
   }
 
   // The app whose own browser opened the page, or "browser".
@@ -75,29 +72,6 @@
     return sum / n >= MATCH;
   }
 
-  // Would the seeker walk past? The share of the body whose paint is the finished painting's colour there,
-  // or within SLIP of there, so a wobbly line still counts. The three are RGBA bytes, N x N. Measured: every
-  // step with a 9 px wobble 0.92, three clean steps 0.85, red and stick 0.66, red alone 0.55, one flat wrong colour 0.4.
-  var SLIP = 6, NEAR_COLOUR = 62, FOOLED = 0.75;
-  function match(paint, ideal, mask) {
-    var off = [[0, 0]], n = 0, ok = 0;
-    for (var k = 0; k < 8; k++) [SLIP, SLIP / 2].forEach(function (r) {
-      off.push([Math.round(Math.cos(k * Math.PI / 4) * r), Math.round(Math.sin(k * Math.PI / 4) * r)]);
-    });
-    for (var y = 0; y < N; y += 3) for (var x = 0; x < N; x += 3) {
-      var i = (y * N + x) * 4;
-      if (mask[i + 3] < 200) continue;
-      n++;
-      if (paint[i + 3] < 130) continue;
-      for (k = 0; k < off.length; k++) {
-        var X = x + off[k][0], Y = y + off[k][1], j = (Y * N + X) * 4;
-        if (X < 0 || Y < 0 || X >= N || Y >= N || mask[j + 3] < 200) continue;
-        if (Math.hypot(paint[i] - ideal[j], paint[i + 1] - ideal[j + 1], paint[i + 2] - ideal[j + 2]) < NEAR_COLOUR) { ok++; break; }
-      }
-    }
-    return n ? ok / n : 0;
-  }
-
   // One step of one visit, as PostHog wants it. No name, no cookie: `visit` is a random number that dies with the page.
   function event(key, visit, props, when) {
     var p = { $process_person_profile: false, $geoip_disable: true, $lib: "web-round" };
@@ -105,7 +79,7 @@
     return { api_key: key, event: "web_round", distinct_id: "web-" + visit, timestamp: when, properties: p };
   }
 
-  var api = { N: N, REACH: REACH, options: options, inApp: inApp, curve: curve, along: along, cover: cover, traced: traced, match: match, FOOLED: FOOLED, event: event };
+  var api = { N: N, REACH: REACH, options: options, inApp: inApp, curve: curve, along: along, cover: cover, traced: traced, event: event };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.RoundRules = api;
 })(this);
