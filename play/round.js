@@ -6,9 +6,9 @@
 "use strict";
 const R = window.RoundRules, I = window.SneakInvite, C = window.SneakCreator, S = window.STORES;
 
-// The streamer whose hide this one is based on, on the GOTCHA! tag and the last card. Empty until she
-// says yes to her name being in an ad's page (her yes so far covers a clip on our social posts).
-const HIDER = "";
+// The streamer whose trick this hide follows, for a small line on the last card. Empty until she says yes to her name on an
+// ad's page (her yes so far covers a clip on our social posts). Never on the GOTCHA! tag: the painting is ours, she didn't hide here.
+const CREDIT = "";
 const KEY = "phc_zcsp7VXNwaRugpgqRnZ9poZTUWijazx6KFurhRV9rNyT", HOST = "https://eu.i.posthog.com/i/v0/e/"; // public, write-only
 
 const COUNTING = false; // on only once privacy.html says this page counts steps
@@ -125,10 +125,10 @@ const icon = (m, cls = "") => `<span class="ic ${cls}" style="--m:url(/play/art/
 const plate = (lead, b, s, n = "") => `<div class="plate">${lead}<span><b>${b}</b><small>${s}</small></span>${n}</div>`;
 const stamp = (word, tag, cls = "", y = "") => `<div class="stamp ${cls}${tag ? " tagged" : ""}"${y ? ` style="--y:${y}"` : ""}>${word}${tag ? `<span>${tag}</span>` : ""}</div>`;
 const storeName = { play: "Google Play", appstore: "App Store", steam: "Windows and Mac" };
-const thanks = HIDER ? `<p class="thanks">The jelly monster trick is ${HIDER}'s, from a real round on Twitch.</p>` : "";
+const thanks = CREDIT ? `<p class="thanks">The jelly monster trick is ${CREDIT}'s, from a real round on Twitch.</p>` : "";
 const UI = {
   find: () => `<div class="hd"></div>${plate(`<span class="pips">${icon("s_stone.png", "one")}${icon("s_stone.png", "open")}</span>`, "Find the other headstone", '1 of 2 found.<span class="more"> Tap it when you see it.</span>')}<div class="foot"><img src="/play/art/logo.webp" alt="Sneaklings" width="88" height="44"><button class="ghost" data-a="early">Get the game</button></div>`,
-  catch: () => stamp("GOTCHA!", HIDER ? `caught <em>${HIDER}</em>` : "caught <em>the headstone</em>", "", "60%"),
+  catch: () => stamp("GOTCHA!", "caught <em>the headstone</em>", "", "60%"),
   paint: () => plate(`<span class="pips">${icon("s_stone.png", "ok")}${icon("s_stone.png", "ok")}</span>`, found ? `Found in ${found.toFixed(1)} s` : "Found it!", "It was the jelly monster.") + `<div class="sheet" id="nx" hidden><h2>Now you hide</h2><p>You're a candy apple. Paint yourself like one before the seeker comes.</p><button class="cta pink pulse" data-a="hide">Paint me</button></div>`,
   hide: () => plate(icon("s_apple.png"), '<span id="gt"></span>', '<span id="gd"></span>', '<span class="n" id="gn"></span>') + `<div class="sheet"><div class="sw" role="group" aria-label="Paint colours">${STEPS.map((c, i) => `<button data-c="${i}" aria-label="${c.n}" style="background:${c.c}"></button>`).join("")}</div><div class="row"><button class="ghost" data-a="undo" id="un" disabled>Undo</button><button class="cta pink" id="dn" data-a="seek" disabled>I'm hidden</button></div></div>`,
   seek: () => plate(icon("s_apple.png"), "Stay still", "The seeker is here."),
