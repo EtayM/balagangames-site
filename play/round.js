@@ -113,7 +113,13 @@ let col = 0, step0 = 0, done = [], hits = [], pour = null, drag = null, undo = [
 
 // ---- camera ----
 const box = () => cv.getBoundingClientRect();
-function fit() { const d = Math.min(2, devicePixelRatio || 1), b = box(); cv.width = Math.round(b.width * d); cv.height = Math.round(b.height * d); if (st) aim(st, true); if (art) draw(); }
+// phone browsers slide their bars in and out, so the page changes size at any moment: a camera move under way keeps going, to its new place
+function fit() {
+  const d = Math.min(2, devicePixelRatio || 1), b = box(), w = Math.round(b.width * d), h = Math.round(b.height * d); if (!w || !h || (w === cv.width && h === cv.height)) return;
+  cv.width = w; cv.height = h; if (!st) return;
+  const way = to, from = { ...cam }; aim(st, true); if (way) { way.b = { ...cam }; cam = from; to = way; }
+  draw();
+}
 function aim(s, snap, secs) {
   const b = box(), W = b.width, H = b.height, wide = Math.min(1080, 1920 * W / H);
   const at = (X, Y, w) => { const h = w * H / W; return { x: clamp(X, w / 2, 1080 - w / 2), y: h >= 1920 ? 960 : clamp(Y, h / 2, 1920 - h / 2), w }; };
@@ -151,7 +157,7 @@ function go(s) {
   if (s === "end") bounty = BOUNTY[BOUNTY.length - 1];
   ui.innerHTML = UI[s](); if (s === "find") { aim("open", true); aim("find", false, .9); } else aim(s);
   danger(s === "seek"); $("#mu").hidden = !snd.ctx;
-  if (s === "find") { docked = false; moss.lift = 1; pin(); }
+  if (s === "find") { docked = false; moss.lift = 1; }
   if (s === "catch") { $("#hook")?.remove(); monster.hit = 0; splash(monster, ["#b1e445", "#caef5c", "#83c034"]); flash = .35; play("catch", .8); play("splat", .5); navigator.vibrate?.(25); later(1.3, "paint"); }
   if (s === "paint") { monster.run = 0; monster.clear(); replay = { i: 0, k: 0, pos: null }; }
   if (s === "hide") { apple.sq = apple.seen ? 0 : 1; apple.seen = 1; count("hide"); pick(next()); play("pop", .5); }
@@ -171,6 +177,7 @@ function miss(n, at) {
 }
 const later = (s, to) => { soon = { at: now + s, to }; };
 function hush() { noise?.stop(.25); noise = null; snd.loop?.stop(); snd.loop = null; }
+// FOUND! stays glued to the headstone, whatever the camera or the page does: placed with every frame
 function pin() { const e = $(".stamp.small"); if (!e) return; const p = screen(moss.at[0], moss.at[1] - moss.h * .6 - 14); e.style.left = p[0] + "px"; e.style.top = p[1] - 20 + "px"; }
 
 // ---- the game's reveal: two rings close in, then the body peels up off the map ----
@@ -285,7 +292,7 @@ function fog(p, r, al) { const W = cv.width, H = cv.height, k = W / cam.w, X = (
 
 function step(dt) {
   const t = now - t0;
-  if (to) { to.t += dt / to.s; const k = (to.out ? outCubic : ease)(to.t); for (const n of ["x", "y", "w"]) cam[n] = lerp(to.a[n], to.b[n], k); if (to.t >= 1) { cam = { ...to.b }; to = null; } pin(); }
+  if (to) { to.t += dt / to.s; const k = (to.out ? outCubic : ease)(to.t); for (const n of ["x", "y", "w"]) cam[n] = lerp(to.a[n], to.b[n], k); if (to.t >= 1) { cam = { ...to.b }; to = null; } }
   for (const b of apple ? [monster, moss, apple] : [monster, moss]) {
     b.sq *= Math.exp(-dt * 5); b.hit += dt;
     if (b.up) { const was = b.up.t; b.up.t += dt; if (b.up.t > 0) { if (was <= 0) b.up.then?.(); b.lift = outBack(b.up.t / .3); if (b.up.t < .3) b.sq = .6 * Math.sin(b.up.t / .3 * Math.PI); else b.up = null; } }
@@ -314,7 +321,7 @@ function step(dt) {
 }
 let bp = null;
 function draw() {
-  const W = cv.width, H = cv.height, k = W / cam.w, t = now - t0;
+  const W = cv.width, H = cv.height, k = W / cam.w, t = now - t0; pin();
   x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#2C2556"; x.fillRect(0, 0, W, H); x.setTransform(k, 0, 0, k, W / 2 - cam.x * k, H / 2 - cam.y * k); x.imageSmoothingQuality = "high"; scene(x);
   for (const r of rings) if (r.t > 0) { const p = r.t / .3, R0 = lerp(270, 64, outCubic(p)); x.globalAlpha = Math.sin(p * Math.PI); for (const [c, a, b] of [[INK, 12, 6], ["#35D0FF", 7, 3]]) { x.strokeStyle = c; x.lineWidth = lerp(a, b, p); x.beginPath(); x.arc(r.b.at[0], r.b.at[1], R0, 0, TAU); x.stroke(); } x.globalAlpha = 1; }
   if (st === "paint" && replay && replay.pos) { const s = monster.h / N, X = monster.at[0] - monster.h / 2 + replay.pos[0] * s, Y = monster.at[1] - monster.h / 2 + replay.pos[1] * s; bp = bp ? [lerp(bp[0], X, .35), lerp(bp[1], Y, .35)] : [X, Y]; brush(bp[0], bp[1], replay.pos[2], 120); } else bp = null;
@@ -379,7 +386,7 @@ function giveUp(why) { count("failed", { why: String(why).slice(0, 60) }); ui.in
   for (const o of ops) o.s.forEach((s, i) => dab(monster.g, o.t, s[0], s[1], o.r, o.c, o.o, i));
   rest = Promise.all([load("hand.png").then(i => art.hand = i), load("brush.png").then(i => art.brush = i), load("s_apple.png"), load("agent.png").then(i => art.agent = i), load("hunters.webp").then(i => art.hunters = i), load("poster.webp").then(i => art.poster = i), load("pin.png")]).then(a => { apple = new Body(a[2], [955, 1352], 205); });
   rest.catch(e => giveUp(e.message));
-  fit(); addEventListener("resize", fit); document.addEventListener("visibilitychange", () => { if (!snd.ctx) return; if (document.hidden) { hush(); snd.ctx.suspend(); } else snd.ctx.resume(); });
+  fit(); addEventListener("resize", fit); if (window.ResizeObserver) new ResizeObserver(fit).observe(cv); document.addEventListener("visibilitychange", () => { if (!snd.ctx) return; if (document.hidden) { hush(); snd.ctx.suspend(); } else snd.ctx.resume(); });
   go("find"); count("open"); requestAnimationFrame(loop); fetchSounds();
   if (local) window.round = { hold() { held = true; }, skip(s) { for (; s > 0; s -= 1 / 60) { now += 1 / 60; step(1 / 60); } draw(); loupe(); }, go, opt, snd, get rest() { return rest; }, get body() { return { monster, moss, apple }; }, ink: n => { for (let i = 0; i < n; i++) { ink(apple.g, i); done[i] = 1; } apple.dirty = 1; apple.seen = 1; }, get state() { return { st, col, done: [...done], cam, bounty }; } };
 })().catch(e => giveUp(e.message));
