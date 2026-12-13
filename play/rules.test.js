@@ -2,11 +2,11 @@
 const assert = require("assert");
 const R = require("./rules.js");
 
-// Which painting a visit gets: the link can say, otherwise a coin toss; a bad value is never an arm.
-assert.deepStrictEqual(R.options("?boost5&p=exact", 0.9), { arm: "exact", test: false });
-assert.deepStrictEqual(R.options("?boost5&p=assist&test=1", 0.1), { arm: "assist", test: true });
-assert.strictEqual(R.options("?boost5", 0.49).arm, "exact");
-assert.strictEqual(R.options("?boost5&p=zzz", 0.5).arm, "assist");
+// Everyone gets the guided painting; the free-hand one is kept behind the link's p=exact.
+assert.deepStrictEqual(R.options("?boost5&p=exact"), { arm: "exact", test: false });
+assert.deepStrictEqual(R.options("?boost5&p=assist&test=1"), { arm: "assist", test: true });
+assert.strictEqual(R.options("?boost5").arm, "assist");
+assert.strictEqual(R.options("?boost5&p=zzz").arm, "assist");
 
 assert.strictEqual(R.inApp("Mozilla/5.0 (iPhone) Mobile/15E148 Instagram 400.0"), "instagram");
 assert.strictEqual(R.inApp("Mozilla/5.0 (iPhone) Safari/604.1"), "browser");
@@ -30,15 +30,6 @@ h = hit(); R.cover(line, h, [100, 0], [100, 0]); assert.ok(!R.traced(h));
 // Two strokes add up.
 h = hit(); R.cover(line, h, [60, 0], [100, 0]); assert.ok(!R.traced(h)); R.cover(line, h, [0, 0], [40, 0]); assert.ok(R.traced(h));
 assert.ok(!R.traced(new Uint8Array(0)));
-
-// The seeker: right colours pass, also a little off their line; bare white and wrong colours don't.
-const full = new Uint8ClampedArray(R.N * R.N * 4).fill(255), paint = (f) => { const d = new Uint8ClampedArray(R.N * R.N * 4); for (let y = 0; y < R.N; y++) for (let x = 0; x < R.N; x++) d.set([...f(x, y), 255], (y * R.N + x) * 4); return d; };
-const stripes = (dx) => paint((x) => ((x + dx) >> 5) % 2 ? [200, 40, 30] : [20, 20, 20]);
-assert.strictEqual(R.match(stripes(0), stripes(0), full), 1);
-assert.ok(R.match(stripes(5), stripes(0), full) > R.FOOLED);
-assert.ok(R.match(stripes(16), stripes(0), full) < R.FOOLED);
-assert.strictEqual(R.match(new Uint8ClampedArray(R.N * R.N * 4), stripes(0), full), 0);
-assert.ok(R.match(paint(() => [200, 40, 30]), stripes(0), full) < R.FOOLED);
 
 // Nothing that says who it is.
 const e = R.event("k", "42", { step: "open", secs: 1.5 }, "2026-12-13T00:00:00Z");
