@@ -11,7 +11,7 @@ const R = window.RoundRules, I = window.SneakInvite, C = window.SneakCreator, S 
 const CREDIT = "";
 const KEY = "phc_zcsp7VXNwaRugpgqRnZ9poZTUWijazx6KFurhRV9rNyT", HOST = "https://eu.i.posthog.com/i/v0/e/"; // public, write-only
 
-const COUNTING = false; // on only once privacy.html says this page counts steps
+const COUNTING = true; // privacy.html, "The round you can play on our website", says what it counts
 const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const opt = R.options(location.search, Math.random()), link = C.linkFromQuery(location.search.replace(/[?&](p|test)(=[^&]*)?(?=&|$)/g, "").replace(/^&/, "?"));
 if (!link.tag) link.tag = "web";
