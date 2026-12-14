@@ -338,7 +338,10 @@ function draw() {
 // the game's paint loupe: a finger covers what it paints, so a window in the corner shows it, only while a finger draws
 function loupe() { const l = $("#lp"); if (!l) return; const on = drag && drag.touch && !rush; l.classList.toggle("on", !!on); if (!on) return; const g = l.getContext("2d"), [X, Y] = screen(drag.x, drag.y), d = cv.width / box().width, w = 88 * d; g.imageSmoothingQuality = "high"; g.fillStyle = "#2C2556"; g.fillRect(0, 0, 264, 264); g.drawImage(cv, X * d - w / 2, Y * d - w / 2, w, w, 0, 0, 264, 264); }
 let held = false;
-function loop(m) { if (held) return; const dt = Math.min(.05, m / 1e3 - last || 0); last = m / 1e3; now += dt; step(dt); draw(); loupe(); requestAnimationFrame(loop); }
+// how long people look before they leave: a page that closes can't be trusted to say so, so it counts the marks it passes
+const STAY = [3, 10, 20];
+function stay() { while (STAY.length && performance.now() - born >= STAY[0] * 1000) count("stay" + STAY.shift()); }
+function loop(m) { if (held) return; stay(); const dt = Math.min(.05, m / 1e3 - last || 0); last = m / 1e3; now += dt; step(dt); draw(); loupe(); requestAnimationFrame(loop); }
 
 // ---- touch ----
 const on = (b, w, rx, ry) => Math.abs(w[0] - b.at[0]) < rx && Math.abs(w[1] - b.at[1]) < ry;
