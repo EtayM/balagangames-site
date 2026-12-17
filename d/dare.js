@@ -201,7 +201,7 @@ function pose() {
 function drawPeel(g) {
   const p = pose(); if (!p || p.lift < .005) return;
   if (!sticker) { const b = Math.abs(Math.sin(now * 4)) * 26, X = spot[0], Y = spot[1] - size * .6 - b; g.beginPath(); g.moveTo(X, Y); g.lineTo(X - 34, Y - 46); g.lineTo(X + 34, Y - 46); g.closePath(); g.lineWidth = 8; g.strokeStyle = INK; g.stroke(); g.fillStyle = GOLD; g.fill(); return; } // no cut-out: point at the spot
-  const L = p.lift, m = Math.max(sticker.width, sticker.height), w0 = size * sticker.width / m, h0 = size * sticker.height / m, grow = 1 + P.GROW * L;
+  const L = p.lift, w0 = sticker.width / T.STICKER_PX_PER_WORLD, h0 = sticker.height / T.STICKER_PX_PER_WORLD, grow = 1 + P.GROW * L;
   const w = w0 * grow * (1 + p.sq[0]), h = h0 * grow * (1 + p.sq[1]), X = spot[0] - w / 2, Y = spot[1] + h0 / 2 - h - P.LIFT_PX * L;
   g.globalAlpha = P.SHADOW_A * clamp(L); const sg = P.SHADOW_GROW; g.drawImage(flat(INK), spot[0] - w0 / 2 - sg + P.SHADOW_OFF[0], spot[1] - h0 / 2 - sg + P.SHADOW_OFF[1], w0 + sg * 2, h0 + sg * 2); g.globalAlpha = 1;
   for (const [c, r] of [[INK, P.PAPER + P.INK], [PAPER, P.PAPER]]) for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; g.drawImage(flat(c), X + Math.cos(a) * r * clamp(L, 0, 1.2), Y + Math.sin(a) * r * clamp(L, 0, 1.2), w, h); }

@@ -18,6 +18,7 @@
     CATCH_PAD_PX: 50,                 // the game's catch: 50 px past the body...
     CATCH_HALF_K: 1.5,                // ...and never less than 1.5 x the body's half-size (forgiving on a phone)
     BODY_PX: 200,                     // a body's size when the dare doesn't say
+    STICKER_PX_PER_WORLD: 1,          // the game bakes sticker.webp at 1 px per world px, centred on the spot (turn and outline included: `DarePics.STICKER_K`)
     CLUE_AT: [0.40, 0.75, 0.90],      // RoundConfig.CLUE_LEVEL_FRACTIONS of the clock
     HZ: 10,                           // DareConfig.RUN_HZ
     ZOOM: 64,                         // the view's zoom per sample, 1/64 steps; the browser's is always 1.0
