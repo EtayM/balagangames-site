@@ -1,0 +1,21 @@
+/* The friend link's page (balagangames.com/f?CODE): the dare page's look (/d/dare.css), a still room behind it and the
+   game's fist bump between the name and the sheet. */
+#back{position:absolute;inset:-20px;background:#2C2556 url(/f/back.webp) center/cover;filter:saturate(.9) brightness(.6)}
+#ui{position:absolute;inset:0}
+.bump{display:flex;justify-content:center;align-items:center;margin:auto;width:min(76vw,330px);flex:none}
+.bump img{width:50%;height:auto;display:block;filter:drop-shadow(0 6px 0 #1b1540)}
+.bump img:first-child{animation:bumpl 2.6s ease-in-out infinite}
+.bump img:last-child{transform:scaleX(-1);animation:bumpr 2.6s ease-in-out infinite}
+@keyframes bumpl{0%,52%,100%{transform:translateX(3px)}26%{transform:translateX(-22px) rotate(-4deg)}34%{transform:translateX(5px) scaleX(.93)}40%{transform:translateX(-5px)}}
+@keyframes bumpr{0%,52%,100%{transform:translateX(-3px) scaleX(-1)}26%{transform:translateX(22px) rotate(4deg) scaleX(-1)}34%{transform:translateX(-5px) scaleX(-.93)}40%{transform:translateX(5px) scaleX(-1)}}
+.who{font-size:clamp(32px,9.6vw,54px)}
+.sheet p{overflow-wrap:anywhere}
+.sheet .later{margin:8px auto 0;font-size:14px}
+.sheet .copied{user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+.scan{display:flex;align-items:center;gap:12px;text-align:left;margin:12px 0 2px}
+.scan img{width:92px;height:92px;border:3px solid var(--ink);border-radius:12px;background:#fff;image-rendering:pixelated;flex:none}
+.scan p{margin:0;font-size:14px;max-width:none}
+@media (min-aspect-ratio:1/1){.bump{margin:18px 0 0;width:min(34vw,320px)}.who{font-size:clamp(28px,4.8vw,54px)}}
+@media (min-aspect-ratio:1/1) and (max-height:520px){.bump{width:min(26vw,190px);margin-top:10px}.sheet .later{display:none}.scan img{width:64px;height:64px}}
+@media (max-height:640px) and (max-aspect-ratio:1/1){.bump{width:min(52vw,210px)}}
+@media (prefers-reduced-motion:reduce){.bump img{animation:none}}

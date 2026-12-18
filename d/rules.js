@@ -35,16 +35,17 @@
   var KIND = { TAP: 1, BALLOON: 2, FOUND: 3 };
   var BAND = ["HOT", "WARM", "COLD"];
 
-  // The dare's code in "?K7QX2M", "?k7qx2m&api=...", or "".
-  function codeFromQuery(search) {
+  // The dare's code in "?K7QX2M", "?k7qx2m&api=...", or "". `len`: another page's (a friend link's has 8, /f).
+  function codeFromQuery(search, len) {
+    len = len || CODE_LEN;
     var items = String(search || "").replace(/^\?/, "").split("&");
     for (var i = 0; i < items.length; i++) {
       if (!items[i] || items[i].indexOf("=") >= 0) continue;
       var code;
       try { code = decodeURIComponent(items[i]); } catch (e) { return ""; }
       code = code.toUpperCase().replace(/[\s-]/g, "");
-      if (code.length !== CODE_LEN) return "";
-      for (var k = 0; k < CODE_LEN; k++) if (ALPHABET.indexOf(code[k]) < 0) return "";
+      if (code.length !== len) return "";
+      for (var k = 0; k < len; k++) if (ALPHABET.indexOf(code[k]) < 0) return "";
       return code;
     }
     return "";
