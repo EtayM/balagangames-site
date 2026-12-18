@@ -30,7 +30,7 @@ function stores(sub) {
 function landing(name) {
   const who = name ? `${esc(name)}<br>wants to be friends!` : "Let’s be<br>friends!", you = name ? `You and ${esc(name)}` : "Friends";
   ui.innerHTML = `<div class="land"><div class="head"><h1 class="who">${who}</h1><div class="bump" aria-hidden="true"><img src="/f/fist.webp" alt="" width="420" height="371"><img src="/f/fist.webp" alt="" width="420" height="371"></div></div>
-    <div class="sheet"><h2>Hide and seek where you paint yourself into the room.</h2><p>${you} can call each other into a game with one tap.</p>
+    <div class="sheet"><h2>Hide and seek where you paint yourself into the room.</h2><p>${you} can invite each other into a game with one tap.</p>
     ${stores()}
     ${pc ? '<div class="scan" id="scan" hidden></div>' : `<p class="later">Once it’s installed, tap this link again and you’re friends.</p>`}
     <button class="link" data-a="have">I have the game</button><p class="note have" hidden></p></div></div>`;
