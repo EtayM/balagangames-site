@@ -146,7 +146,7 @@
   <div class="setup">
     <div class="step">
       <div class="words"><h3><span class="n">1</span>Turn it on</h3>
-        <p>Running OBS or Streamlabs? The menu asks <b>Going live?</b>: press <b>TURN IT ON</b>. Or open Settings, <b>STREAMER MODE</b>. A second window, <b>Sneaklings Stream View</b>, opens behind the game, and the first time, a sheet shows your screen beside what chat sees. Play in the main window as normal.</p></div>
+        <p>Running OBS or Streamlabs? The menu asks <b>Going live?</b>: press <b>TURN IT ON</b>. Or open Settings, <b>STREAMER MODE</b>. A second window, <b>Sneaklings Stream View</b>, opens behind the game, and the first time, a sheet shows your screen beside what chat sees. Press <b>SET UP OBS</b> there: OBS comes to the front with the steps on a small card. Play in the main window as normal.</p></div>
       <div class="shots">
         <button class="shot" type="button" data-full="media/creators/s_offer_full.jpg"><img src="media/creators/s_offer.jpg" alt="The menu asks: Going live? Turn it on, or not now" loading="lazy"><span>The menu asks</span></button>
         <button class="shot" type="button" data-full="media/creators/s_intro_full.jpg"><img src="media/creators/s_intro.jpg" alt="The Streamer Mode sheet: your screen beside your stream" loading="lazy"><span>Your screen beside your stream</span></button>
@@ -156,8 +156,8 @@
     <div class="step obs">
       <div class="words"><h3><span class="n">2</span>Point OBS at it</h3>
         <div class="seg" role="group" aria-label="Your computer"><button id="osWin" type="button" aria-pressed="true">Windows</button><button id="osMac" type="button" aria-pressed="false">Mac</button></div>
-        <p data-os="win">Add a <b>Window Capture</b> of Sneaklings Stream View. Untick <b>Capture Cursor</b>, or OBS can draw your mouse on your stream. Tick <b>Capture Audio</b> and turn off Desktop Audio, so chat hears the game once.</p>
-        <p data-os="mac" hidden>Add a <b>macOS Screen Capture</b> source and set its Method to <b>Window Capture</b>, on Sneaklings Stream View. Untick <b>Show cursor</b>, or OBS can draw your mouse on your stream. The game's sound comes with it, with no audio box to tick.</p></div>
+        <p data-os="win">Under Sources press <b>+</b>, pick <b>Window Capture</b>, then <b>Add a new Window Capture</b>. In Window, pick <b>Sneaklings Stream View</b>, and set Window Match Priority to <b>Window title must match</b>, so OBS finds it again next stream. Untick <b>Capture Cursor</b>, or OBS can draw your mouse on your stream. Tick <b>Capture Audio</b> and turn off Desktop Audio, so chat hears the game once.</p>
+        <p data-os="mac" hidden>Under Sources press <b>+</b>, pick <b>macOS Screen Capture</b>, then <b>Add a new macOS Screen Capture</b>. Set Method to <b>Window Capture</b> and in Window pick <b>Sneaklings Stream View</b>, not the other Sneaklings: that's your own screen. Untick <b>Show cursor</b>, or OBS can draw your mouse on your stream. The game's sound comes with it, with no audio box to tick.</p></div>
       <div class="danger"><b>Don't use Game Capture.</b> It can grab your real screen instead of Stream View, room code and painting included, even with Sneaklings Stream View picked.</div>
     </div>
     <div class="step">
