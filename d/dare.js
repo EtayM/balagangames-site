@@ -31,14 +31,14 @@ const mk = (w, h) => Object.assign(document.createElement("canvas"), { width: w,
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const INK = "#322A5E", PAPER = "#F8F6FF", GOLD = "#FFD23F", PARTY = ["#7C4DFF", GOLD, "#FF4D9D", "#35D0FF"], WATER = ["#35D0FF", "#8fe6ff", "#c9f3ff"];
 const keep = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode: the try still plays */ } } };
-const NAME_KEY = "dare:name", TRY_KEY = "dare:try:" + code;
+const NAME_KEY = "dare:name", TRY_KEY = "dare:try:" + code, SEEN_KEY = "dare:example"; // SEEN_KEY: this browser has had the example
 const img = src => new Promise((ok, no) => { const i = new Image; i.onload = () => ok(i); i.onerror = () => no(Error("picture")); i.src = src; });
 const getJson = (path, ms = 12000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(API + path, { signal: c.signal }).then(async r => { clearTimeout(t); const j = await r.json().catch(() => ({})); return { status: r.status, body: j }; }); };
 
 // ---- sound: the game's own (the web round's files), fetched once the map is in, heard from the first touch ----
 const MUSIC = { at: .1, bars: 20.208, vol: .22 };
 const snd = { ctx: null, raw: {}, buf: {}, off: false, bus: null, fetched: false };
-function fetchSounds() { if (snd.fetched) return; snd.fetched = true; for (const n of ["music", "pop", "miss", "catch", "splat", "button", "confetti", "tension", "phew", "win"]) fetch(`/play/sfx/${n}.mp3`).then(r => r.arrayBuffer()).then(b => { snd.raw[n] = b; if (snd.ctx) decode(n); }).catch(() => {}); }
+function fetchSounds() { if (snd.fetched) return; snd.fetched = true; for (const n of ["music", "pop", "miss", "catch", "splat", "button", "confetti", "phew", "win", "brush", "tick"]) fetch(n === "tick" ? "/d/sfx/tick.mp3" : `/play/sfx/${n}.mp3`).then(r => r.arrayBuffer()).then(b => { snd.raw[n] = b; if (snd.ctx) decode(n); }).catch(() => {}); }
 function decode(n) { const b = snd.raw[n]; if (!b) return; delete snd.raw[n]; new Promise((ok, no) => snd.ctx.decodeAudioData(b, ok, no)).then(d => { snd.buf[n] = d; if (n === "music") music(); }).catch(() => {}); }
 function wake() {
   if (snd.ctx) { if (snd.ctx.state !== "running" && !document.hidden) snd.ctx.resume(); return; }
@@ -46,7 +46,8 @@ function wake() {
   $("#mu").hidden = st === "land"; snd.ctx = new A; snd.bus = snd.ctx.createGain(); snd.bus.gain.value = snd.off ? 0 : 1; snd.bus.connect(snd.ctx.destination); Object.keys(snd.raw).forEach(decode);
 }
 function music() { if (st === "after") return; const c = snd.ctx, s = c.createBufferSource(), g = c.createGain(); snd.music = g; s.buffer = snd.buf.music; s.loop = true; s.loopStart = MUSIC.at; s.loopEnd = MUSIC.at + MUSIC.bars; g.gain.value = MUSIC.vol; s.connect(g).connect(snd.bus); s.start(0, MUSIC.at); }
-function play(n, vol = .6, rate = 1) { const b = snd.buf[n]; if (!b || !snd.ctx) return; const s = snd.ctx.createBufferSource(), g = snd.ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g).connect(snd.bus); s.start(); }
+function play(n, vol = .6, rate = 1, loop = false) { const b = snd.buf[n]; if (!b || !snd.ctx) return null; const s = snd.ctx.createBufferSource(), g = snd.ctx.createGain(); s.buffer = b; s.playbackRate.value = rate; s.loop = loop; g.gain.value = vol; s.connect(g).connect(snd.bus); s.start();
+  return { stop(t = .08) { g.gain.setTargetAtTime(0, snd.ctx.currentTime, t / 3); s.stop(snd.ctx.currentTime + t); } }; }
 function mute() { snd.off = !snd.off; wake(); if (snd.bus) snd.bus.gain.value = snd.off ? 0 : 1; $("#mu").setAttribute("aria-pressed", snd.off); }
 
 // ---- the stores: phones get theirs first, a computer gets Steam ----
@@ -79,6 +80,7 @@ const axis = (v, span) => span >= T.MAP_PX ? 0 : clamp(v, -E + span / 2, E - spa
 // where the camera wants to be for each part of the page
 function aim() {
   const b = box(), W = b.width, H = b.height;
+  if (st === "ex") return ex.wide ? { x: W >= H ? EX.WIDE[0] : EX.DEN[0] / 2, y: Math.max(EX.WIDE[1], Math.min(H / k0() / 2 - 150, 760)), k: k0() } : { x: EX.AT[0], y: EX.AT[1] + 38, k: k0() * EX.CLOSE_K };
   if (st === "hunt" || st === "caught") { const k = k0(); return { x: axis(look[0], W / k), y: axis(look[1], H / k), k }; }
   if (st === "after" || st === "reveal") { // the hider big, in the room the sheet leaves
     const k = k0() * 2, wide = W >= H, sx = wide ? Math.max(W * .28, (W - Math.min(W * .42, 440) - 40) / 2) : W / 2, sy = wide ? H * .58 : Math.max(H * .3, 170);
@@ -111,16 +113,17 @@ function start() {
   const f = $("#nm"), n = D.cleanName(f && f.value);
   if (!n) { f.parentElement.classList.remove("bad"); void f.offsetWidth; f.parentElement.classList.add("bad"); f.focus(); return; }
   keep.set(NAME_KEY, n); wake();
-  if (!scene) { wantStart = true; const b = $("#go"); b.setAttribute("aria-disabled", "true"); b.querySelector("small").textContent = "loading the map…"; return; }
+  if (!scene || (wantsExample() && !exArt)) { wantStart = true; const b = $("#go"); b.setAttribute("aria-disabled", "true"); b.querySelector("small").textContent = "loading the map…"; return; }
   if (!saved || !saved.token) { const r = new Uint8Array(16); crypto.getRandomValues(r); saved = { token: D.token(r) }; keep.set(TRY_KEY, saved); }
-  saved.name = n; begin();
+  saved.name = n; wantsExample() ? example() : begin();
 }
 // the try: a second to read who to find, then 1:30
 function begin() {
-  st = "hunt"; t0 = now; cv.classList.remove("soft"); count("start", { balloons: dare.balloons, clues: ladder().length });
+  const from = st; if (from === "ex" || from === "ready") { keep.set(SEEN_KEY, 1); brushing?.stop(); brushing = null; lock = null; fx = []; if (from === "ex") flash = .3; }
+  st = "hunt"; t0 = now; cv.classList.remove("soft"); count("start", { balloons: dare.balloons, clues: ladder().length, example: from === "ready" ? "done" : from === "ex" ? "skipped" : "no" });
   const rand = Math.random;
   look = D.startPoint(spot); walkTo = null; cam = aim();
-  hunt = { t: -1.1, run: D.newRun(), times: D.balloonTimes(dare.balloons, rand), thrown: 0, clues: ladder(), clue: 0, wrong: 0, lineN: 0, low: false };
+  hunt = { t: -1.1, touched: false, tick: 0, run: D.newRun(), times: D.balloonTimes(dare.balloons, rand), thrown: 0, clues: ladder(), clue: 0, wrong: 0, lineN: 0 };
   ui.innerHTML = `<div class="hook" id="hook">Find ${esc(dare.owner.name)}!<small>drag to look around, tap to catch</small></div>
     <div class="plate dock">${qm}<span class="tx"><b>Find ${esc(dare.owner.name)}</b><small>drag to look around, tap to catch</small></span><span class="ck" id="ck">${D.clock(T.SEEK_S)}</span></div>`;
   $("#mu").hidden = !snd.ctx; play("pop", .5);
@@ -133,7 +136,7 @@ function clue(c) {
 }
 function line(w, txt, cls = "") {
   const p = screen(...w), b = box(), e = document.createElement("div"); e.className = "miss " + cls; e.textContent = txt;
-  e.style.left = clamp(p[0], 90, b.width - 90) + "px"; e.style.top = clamp(p[1] - 30, 120, b.height - 60) + "px"; ui.append(e); setTimeout(() => e.remove(), 1400);
+  e.style.top = clamp(p[1] - 30, 120, b.height - 60) + "px"; ui.append(e); const half = e.offsetWidth / 2 + 10; e.style.left = clamp(p[0], half, Math.max(half, b.width - half)) + "px"; setTimeout(() => e.remove(), 1400); // measured: never off the edge
 }
 function stamp(word, tag, cls, at) {
   const e = document.createElement("div"); e.className = `stamp ${cls}${tag ? " tagged" : ""}`; e.innerHTML = esc(word) + (tag ? `<span>${esc(tag)}</span>` : "");
@@ -142,6 +145,7 @@ function stamp(word, tag, cls, at) {
 }
 const MISS = ["Nothing there.", "Not them.", "Just part of the map.", "Nope. Keep looking."];
 function tap(w) {
+  if (st === "ex") return exTap(w);
   if (st !== "hunt" || hunt.t < 0) return;
   const how = D.judgeTap(w, look, spot, size);
   if (how === "far" || how === "dark") { walkTo = w; return; } // the dark: the light walks there; no catch tried, nothing given away
@@ -215,6 +219,145 @@ function drawPeel(g) {
 }
 function star(g, X, Y, r) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, k = i % 2 ? r * .42 : r; g.lineTo(X + Math.cos(a) * k, Y + Math.sin(a) * k); } g.closePath(); g.lineWidth = 3; g.strokeStyle = INK; g.stroke(); g.fillStyle = GOLD; g.fill(); }
 
+// ---- the example before a first try. A white shape lands in another room, paints itself to blend in, and the
+// visitor catches it: what a hider is, how big one is and what a catch looks like. It goes at the visitor's pace (a card
+// a step, each with a GOT IT that is locked for a moment), it doesn't count and can't be failed, and no card of it names
+// the friend (it must never read as a clue to their hide). A browser that has had it, or skipped it, goes straight to
+// the try. The room, the shape and the painting are the web round's (/play), at the hunt's own scale once it is hidden. ----
+const N = 256, EX = { AT: [575, 262], H: 190, DEN: [1080, 1920], WIDE: [575, 452], EDGE: 900, CLOSE_K: 1.75, CLOSE_LIGHT: [575, 330, 330],
+  READ_S: .8, PAINT_S: 2.6, TAP_FROM_S: .35, WIGGLE_S: 3.2, NUDGE_S: 5, DONE_S: 1.5 }; // READ_S: the tutorial's lock (StickerMotion LockFill)
+const EX_MISS = ["Part of the room.", "Not that one.", "Look in the bowl."];
+let ex = null, exArt = null, brushing = null;
+let noExample = false; const wantsExample = () => !noExample && !keep.get(SEEN_KEY);
+const rng = v => { v = (v ^ (v << 13)) >>> 0; v = (v ^ (v >>> 17)) >>> 0; v = (v ^ (v << 5)) >>> 0; return v || 1; };
+function dab(g, tool, px, py, r, col, al, i) { // the game's brush: hard, soft and spray
+  g.globalAlpha = al; g.fillStyle = col;
+  if (tool === 2) { const n = clamp(Math.ceil(r * r * .0385), 1, 96); let q = (Math.imul(i, 2654435761 | 0) + 1) >>> 0; g.beginPath(); for (let k = 0; k < n; k++) { q = rng(q); const a = q % 62832 / 1e4; q = rng(q); const d = Math.sqrt(q % 1e4 / 1e4) * r, ex1 = px + Math.cos(a) * d, ey = py + Math.sin(a) * d; g.moveTo(ex1 + 1.2, ey); g.arc(ex1, ey, 1.2, 0, TAU); } g.fill(); }
+  else { if (tool === 1) { const z = g.createRadialGradient(px, py, 0, px, py, r); z.addColorStop(0, col); z.addColorStop(.25, col); z.addColorStop(1, col + "00"); g.fillStyle = z; } g.beginPath(); g.arc(px, py, r, 0, TAU); g.fill(); }
+  g.globalAlpha = 1;
+}
+class Body { // a painted body: a white paint-through shape, flat on the map or peeled up like a sticker
+  constructor(mask, at, h) { Object.assign(this, { mask, at, h, k: 1, p: mk(N, N), o: mk(N, N), dirty: 1, sq: 0, hit: 9, lift: 0, tint: {} }); this.g = this.p.getContext("2d"); this.og = this.o.getContext("2d"); }
+  clear() { this.g.clearRect(0, 0, N, N); this.dirty = 1; }
+  flat(c) { if (!this.tint[c]) { const m = this.tint[c] = mk(N, N), q = m.getContext("2d"); q.drawImage(this.mask, 0, 0, N, N); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, N, N); } return this.tint[c]; }
+  img() { if (!this.dirty) return this.o; const g = this.og; g.globalCompositeOperation = "source-over"; g.fillStyle = "#fff"; g.fillRect(0, 0, N, N); g.drawImage(this.p, 0, 0); g.globalCompositeOperation = "destination-in"; g.drawImage(this.mask, 0, 0, N, N); this.dirty = 0; return this.o; }
+  draw(g) {
+    const L = Math.max(0, this.lift), H = this.h * this.k, grow = 1 + P.GROW * L, hit = this.hit < .16 ? 1 - outBack(this.hit / .16) : 0, q = this.sq;
+    const w = H * grow * (1 + .14 * hit - .12 * q), h = H * grow * (1 - .16 * hit + .12 * q), X = this.at[0] - w / 2, Y = this.at[1] + H / 2 * grow - h - P.LIFT_PX * L;
+    if (L > .01) {
+      g.globalAlpha = P.SHADOW_A * clamp(L); const s = H + 8; g.drawImage(this.flat(INK), this.at[0] - s / 2 + P.SHADOW_OFF[0], this.at[1] - s / 2 + P.SHADOW_OFF[1], s, s); g.globalAlpha = 1;
+      for (const [c, r] of [[INK, P.PAPER + P.INK], [PAPER, P.PAPER]]) for (let i = 0; i < 20; i++) { const a = i / 20 * TAU; g.drawImage(this.flat(c), X + Math.cos(a) * r * L, Y + Math.sin(a) * r * L, w, h); }
+    }
+    g.drawImage(this.img(), X, Y, w, h);
+    if (this.hit < .18) { g.globalAlpha = .75 * (1 - this.hit / .18); g.drawImage(this.flat("#ffffff"), X, Y, w, h); g.globalAlpha = 1; }
+  }
+}
+function loadExample() { // after the first screen is up; the try never waits for it longer than the map
+  if (!wantsExample()) return Promise.resolve();
+  return Promise.all([...["den.webp", "s_stone.png", "brush.png"].map(f => img("/play/art/" + f)), fetch("/play/art/slime.json").then(r => r.json())]).then(([den, stone, brush, slime]) => {
+    let A = 0; const size = v => 2 + 46 * clamp(v);
+    const ops = slime.ops.map(o => { const fill = o[0] === 1, r = size(o[2]), pts = fill ? [[128, 128]] : R.along(o[5].map(v => v / 4), Math.max(1, r * .35)), w = 2 + Math.sqrt(pts.length), z = { t: fill ? 0 : o[1], r: fill ? 400 : r, c: o[4].slice(0, 7), o: o[3], s: pts, w, a: A }; A += w; return z; }); ops.W = A;
+    exArt = { den, brush, ops, body: new Body(stone, EX.AT, EX.H), tips: {} };
+  }).catch(() => { exArt = null; noExample = true; }); // no example art: straight to the try, this time
+}
+// A card of the example: its words, and a button that takes no press until there was time to read them (the game's
+// tutorial pause card: the lock shows as a fill sweeping across GOT IT, which then pulses). No button: a "do it" card.
+let lock = null; // {el, t, s}: s = 0 means the caller sets the fill itself (setLock)
+function card(big, small, btn, lockS) {
+  $("#cap")?.remove(); lock = null;
+  const e = document.createElement("div"); e.id = "cap"; e.className = "excard"; e.setAttribute("role", "status");
+  e.innerHTML = `<b>${big}</b><small>${small}</small>` + (btn ? `<button class="cta got" data-a="got" disabled><i class="fill"></i><span>${btn}</span></button>` : "");
+  ui.append(e); if (btn) lock = { el: e.querySelector(".got"), t: 0, s: lockS };
+}
+function setLock(p) { // 0..1; at 1 the button is live
+  if (!lock) return; const b = lock.el; b.querySelector(".fill").style.transform = `scaleX(${clamp(p)})`;
+  if (p >= 1) { b.disabled = false; b.classList.add("pulse"); lock = null; play("pop", .35, 1.3); }
+}
+function stepLock(dt) { if (lock && lock.s) { lock.t += dt; setLock(lock.t / lock.s); } }
+function hopGot() { const b = $(".got"); if (!b) return; b.classList.remove("hop"); void b.offsetWidth; b.classList.add("hop"); } // a tap anywhere else: the button says "me"
+function example() {
+  st = "ex"; t0 = now; cv.classList.remove("soft"); count("example");
+  const b = exArt.body; b.clear(); b.lift = 0; b.k = 0; b.sq = 0; b.hit = 9;
+  ex = { t: 0, ph: "show", wide: false, i: 0, k: 0, pos: null, bp: null, wrong: 0, paint: 0, find: 0, found: 0, light: [...EX.CLOSE_LIGHT] };
+  cam = aim();
+  ui.innerHTML = `<div class="tag">EXAMPLE</div><button class="link skip" data-a="skip">skip the example</button>`;
+  card("This is a hider.", "Every hider starts as a plain white shape.", "GOT IT", EX.READ_S);
+  $("#mu").hidden = !snd.ctx; play("pop", .6);
+}
+function exGot() { // GOT IT: the next beat, at the visitor's own pace
+  const e = ex, b = exArt.body;
+  if (e.ph === "show") { e.ph = "paint"; e.paint = e.t; card("It paints itself to blend in.", "Painted well, it looks like part of the room.", "GOT IT", 0); brushing = play("brush", .35, 1.15, true); }
+  else if (e.ph === "painted") { e.ph = "find"; e.wide = true; e.find = e.t; b.sq = .5; play("pop", .5, .9); card("Now it’s hidden. Tap it!", "Practice: this one doesn’t count."); }
+}
+function stepExample(dt) {
+  const e = ex, b = exArt.body, was = e.t; e.t += dt; b.sq *= Math.exp(-dt * 5); b.hit += dt;
+  b.k = outBack(clamp((e.t - .12) / .3), 2.4); if (was < .12 && e.t >= .12) b.hit = 0;
+  if (e.ph === "paint") {
+    const k = clamp((e.t - e.paint) / EX.PAINT_S), end = k * exArt.ops.W, ops = exArt.ops;
+    while (e.i < ops.length && ops[e.i].a < end) { const o = ops[e.i], n = k >= 1 ? o.s.length : Math.min(o.s.length, Math.ceil((end - o.a) / o.w * o.s.length)); for (; e.k < n; e.k++) dab(b.g, o.t, o.s[e.k][0], o.s[e.k][1], o.r, o.c, o.o, e.k); b.dirty = 1; e.pos = [...o.s[Math.max(0, n - 1)], o.c]; if (n < o.s.length) break; e.i++; e.k = 0; }
+    setLock(k); // the button fills as the painting goes: live once it is done
+    if (k >= 1) { e.ph = "painted"; e.pos = null; brushing?.stop(); brushing = null; b.sq = .4; }
+  }
+  if (e.ph === "find") { const t = e.t - e.find; if (t > EX.WIGGLE_S && Math.floor(t / 1.1) !== Math.floor((t - dt) / 1.1)) b.sq = .5; } // nobody stays stuck: it wiggles, then the hand points at it
+  if (e.ph === "caught") { const t = e.t - e.found; b.lift = outBack(t / P.LIFT_S); if (t < P.LIFT_S) b.sq = .6 * Math.sin(t / P.LIFT_S * Math.PI); if (t >= EX.DONE_S) ready(); }
+  // the light: close on the shape while it paints, the hunt's own once it hides
+  const want = e.wide ? [...EX.WIDE, T.LIGHT_PX] : EX.CLOSE_LIGHT, f = 1 - Math.exp(-dt * 5); e.light = e.light.map((v, i) => lerp(v, want[i], f));
+}
+function exTap(w) {
+  if (ex.ph !== "find") return hopGot();
+  if (ex.t - ex.find < EX.TAP_FROM_S) return;
+  if (D.dist(w, EX.AT) > D.catchReach(EX.H)) { line(w, EX_MISS[ex.wrong++ % EX_MISS.length]); play("miss", .5); navigator.vibrate?.(12); return; }
+  ex.ph = "caught"; ex.found = ex.t; count("example_found", { took: Math.round((ex.t - ex.find) * 10) / 10, wrong: ex.wrong });
+  flash = .35; play("catch", .8); play("splat", .5); play("confetti", .5); navigator.vibrate?.(30);
+  $("#cap")?.remove(); $(".skip")?.remove(); $(".tag")?.remove();
+  stamp("GOTCHA!", "that’s a catch", "", null).style.setProperty("--y", "66%"); burst(EX.AT, PARTY, 34);
+}
+// The example is over: back to the dare, on the friend's own map, and the clock waits for START.
+function ready() {
+  keep.set(SEEN_KEY, 1); st = "ready"; t0 = now; fx = []; cv.classList.add("soft"); cam = aim(); count("ready");
+  const name = esc(dare.owner.name);
+  ui.innerHTML = `<div class="land"><div class="head"><h1 class="who">Now find<br>${name}!</h1><span class="chip">on the ${esc(dare.map_name || "map")}</span>${qm}</div>
+    <div class="sheet"><h2>They’re painted to blend in, somewhere in this room.</h2><p>Drag to look around, tap to catch. One try, and this one counts.</p>
+    <button class="cta got" data-a="go2" disabled><i class="fill"></i><span>START<small>1:30 on the clock</small></span></button></div></div>`;
+  lock = { el: $(".got"), t: 0, s: EX.READ_S };
+}
+function tip(c) { // the brush with its bristles in this colour
+  const tips = exArt.tips; if (tips[c]) return tips[c]; const i = exArt.brush, m = mk(i.width, i.height), g = m.getContext("2d"); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, m.width, m.height), p = d.data, rgb = [1, 3, 5].map(k => parseInt(c.slice(k, k + 2), 16));
+  for (let k = 0; k < p.length; k += 4) if (p[k + 3] > 40 && p[k] > 150 && p[k + 2] > p[k + 1] + 25 && p[k] > p[k + 1] + 60) { const l = clamp((p[k] + p[k + 1] + p[k + 2]) / 450, .6, 1.5); for (let j = 0; j < 3; j++) p[k + j] = clamp(rgb[j] * l, 0, 255); }
+  g.putImageData(d, 0, 0); return tips[c] = m;
+}
+function drawExample(W, H, k) {
+  const e = ex, b = exArt.body, [dw, dh] = EX.DEN;
+  x.setTransform(k, 0, 0, k, W / 2 - cam.x * k, H / 2 - cam.y * k); x.imageSmoothingQuality = "high";
+  x.drawImage(exArt.den, 0, 0, dw, dh);
+  const den = exArt.den, iw = den.width, ih = den.height, far = EX.EDGE; // past its edges the picture's last rows run on and sink into the dark: never a hard edge, never a blank band
+  x.drawImage(den, 0, 0, iw, 3, 0, -far, dw, far); x.drawImage(den, 0, ih - 3, iw, 3, 0, dh, dw, far); x.drawImage(den, 0, 0, 3, ih, -far, 0, far, dh); x.drawImage(den, iw - 3, 0, 3, ih, dw, 0, far, dh);
+  for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[0, 0, 0, -far, -far, -far, dw + 2 * far, far], [0, dh, 0, dh + far, -far, dh, dw + 2 * far, far], [0, 0, -far, 0, -far, 0, far, dh], [dw, 0, dw + far, 0, dw, 0, far, dh]]) {
+    const z = x.createLinearGradient(x0, y0, x1, y1); z.addColorStop(0, "#1b163a00"); z.addColorStop(.16, "#1b163acc"); z.addColorStop(.34, "#1b163a"); z.addColorStop(1, "#1b163a"); x.fillStyle = z; x.fillRect(rx, ry, rw, rh); }
+  if (b.k > 0) b.draw(x);
+  if (e.ph === "paint" && e.pos) { const q = b.h / N, X = b.at[0] - b.h / 2 + e.pos[0] * q, Y = b.at[1] - b.h / 2 + e.pos[1] * q; e.bp = e.bp ? [lerp(e.bp[0], X, .35), lerp(e.bp[1], Y, .35)] : [X, Y]; const i = tip(e.pos[2]), h = 120, w = h * i.width / i.height; x.save(); x.translate(e.bp[0], e.bp[1]); x.rotate(.5); x.drawImage(i, -w / 2, -h * .985, w, h); x.restore(); }
+  for (const f of fx) { x.save(); x.translate(f.x, f.y); x.rotate(f.a); x.globalAlpha = clamp((1.2 - f.t) * 3); x.fillStyle = f.c; x.fillRect(-f.r, -f.r * .6, f.r * 2, f.r * 1.2); x.restore(); } x.globalAlpha = 1;
+  const open = e.ph === "caught" ? ease((e.t - e.found) / .7) : 0;
+  fog([e.light[0], e.light[1]], e.light[2] + 260 * open, .86 - .3 * open);
+  const t = e.t - e.find;
+  if (e.ph === "find" && t > EX.NUDGE_S) { // the hand taps it, a gold ring each time
+    const u = (t - EX.NUDGE_S) % 1.15 / 1.15, first = t - EX.NUDGE_S < 1.15, kk = outCubic(u / .45), from = first ? [EX.AT[0] + 260, EX.AT[1] + 520] : [EX.AT[0] + 46, EX.AT[1] + 70], to = [EX.AT[0] + 8, EX.AT[1] + 20], X = lerp(from[0], to[0], kk), Y = lerp(from[1], to[1], kk);
+    x.setTransform(k, 0, 0, k, W / 2 - cam.x * k, H / 2 - cam.y * k);
+    if (u > .45) { const q = (u - .45) / .55; x.lineWidth = 9; x.strokeStyle = GOLD; x.globalAlpha = 1 - q; x.beginPath(); x.arc(to[0], to[1], 26 + q * 80, 0, TAU); x.stroke(); x.globalAlpha = 1; }
+    const w = 120 * (u > .42 && u < .66 ? .88 : 1); if (handArt) x.drawImage(handArt, X - w * .2, Y - 4, w, w * handArt.height / handArt.width);
+  }
+}
+// ---- nobody has touched the hunt yet: a hand drags across, so it's clear the light moves ----
+function dragHint(W, H, d) {
+  const h = hunt, art = handArt; if (!h || h.touched || h.t < 2.2 || !art) return;
+  const u = (h.t - 2.2) % 2.1 / 2.1, go = ease(clamp(u / .62)), fade = u < .1 ? u / .1 : u > .72 ? clamp(1 - (u - .72) / .2) : 1;
+  const cx = W / 2, cy = H * .66, span = Math.min(W * .26, 190 * d), X = cx - span + 2 * span * go, Y = cy - Math.sin(go * Math.PI) * 26 * d, w = 62 * d;
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = fade * .9; x.lineCap = "round"; x.lineWidth = 7 * d; x.strokeStyle = GOLD; x.setLineDash([2, 16 * d]);
+  x.beginPath(); for (let i = 0; i <= 20; i++) { const g = go * i / 20; x.lineTo(cx - span + 2 * span * g, cy - Math.sin(g * Math.PI) * 26 * d); } x.stroke(); x.setLineDash([]);
+  x.globalAlpha = fade; x.drawImage(art, X - w * .2, Y - 3 * d, w, w * art.height / art.width); x.globalAlpha = 1;
+}
+let handArt = null;
+
 // ---- the frame ----
 function fog(p, r, al) { // the light: clear inside, the dark closing round it (the web round's)
   const W = cv.width, H = cv.height, d = W / box().width, k = cam.k * d, X = (p[0] - cam.x) * k + W / 2, Y = (p[1] - cam.y) * k + H / 2, z = x.createRadialGradient(X, Y, r * k * .9, X, Y, r * k * 1.04);
@@ -223,6 +366,7 @@ function fog(p, r, al) { // the light: clear inside, the dark closing round it (
 function draw() {
   const W = cv.width, H = cv.height, d = W / (box().width || 1), k = cam.k * d;
   x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = "#2C2556"; x.fillRect(0, 0, W, H);
+  if (st === "ex") { drawExample(W, H, k); if (flash) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = .55 * flash / .35; x.fillStyle = "#7C4DFF"; x.fillRect(0, 0, W, H); x.globalAlpha = 1; } return; }
   if (!scene) return;
   x.setTransform(k, 0, 0, k, W / 2 - cam.x * k, H / 2 - cam.y * k); x.imageSmoothingQuality = "high";
   x.drawImage(scene, -E, -E, T.MAP_PX, T.MAP_PX);
@@ -230,7 +374,7 @@ function draw() {
   drawPeel(x);
   for (const f of flying) { const u = clamp(f.t / f.s), X = lerp(f.from[0], f.to[0], u), Y = lerp(f.from[1], f.to[1], u) - Math.sin(u * Math.PI) * 260, s = 120 * (1.25 - .25 * u); if (balloonArt) { x.save(); x.translate(X, Y); x.rotate(f.spin + u * 5); x.drawImage(balloonArt, -s / 2, -s * .6, s, s * 260 / 216); x.restore(); } }
   for (const f of fx) { x.save(); x.translate(f.x, f.y); x.rotate(f.a); x.globalAlpha = clamp((1.2 - f.t) * 3); x.fillStyle = f.c; x.fillRect(-f.r, -f.r * .6, f.r * 2, f.r * 1.2); x.restore(); } x.globalAlpha = 1;
-  if (st === "hunt") fog(look, T.LIGHT_PX, .86);
+  if (st === "hunt") { fog(look, T.LIGHT_PX, .86); dragHint(W, H, d); }
   if (st === "caught") fog(look, lerp(T.LIGHT_PX, 900, ease((now - (peel?.t || now)) / .8)), .86 * (1 - clamp((now - (peel?.t || now)) / 1.2)));
   if (st === "reveal" || st === "after") { const u = st === "after" ? 1 : clamp((now - t0) / 1.4); fog(spot, lerp(T.LIGHT_PX, 420, u), .5 * u + .3 * (1 - u)); }
   if (flash) { x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = .55 * flash / .35; x.fillStyle = "#7C4DFF"; x.fillRect(0, 0, W, H); x.globalAlpha = 1; }
@@ -240,6 +384,8 @@ function step(dt) {
   for (const f of fx) { f.t += dt; f.vy += 1400 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += dt * 6; } fx = fx.filter(f => f.t < 1.2);
   for (const s of splats) s.t += dt; splats = splats.filter(s => s.t < 1.9);
   for (const f of flying) { f.t += dt; if (f.t >= f.s && !f.done) { f.done = 1; landBalloon(f); } } flying = flying.filter(f => !f.done);
+  if (st === "ex") stepExample(dt);
+  stepLock(dt);
   if (st === "hunt") {
     const h = hunt, was = h.t; h.t += dt;
     if (was < 0 && h.t >= 0) { $("#hook")?.classList.add("off"); $(".plate.dock")?.classList.add("in"); setTimeout(() => $("#hook")?.remove(), 400); }
@@ -249,20 +395,20 @@ function step(dt) {
       if (finger && (finger.moved || now - finger.at > .18)) to = world(finger.x, finger.y);
       else if (walkTo) to = walkTo;
       const kx = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), ky = (keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0);
-      if (kx || ky) { to = [look[0] + kx * 400, look[1] + ky * 400]; walkTo = null; }
+      if (kx || ky) { to = [look[0] + kx * 400, look[1] + ky * 400]; walkTo = null; h.touched = true; }
       if (to) { look = D.walk(look, to, dt); if (walkTo && D.dist(look, walkTo) < 2) walkTo = null; }
       D.sampleTo(h.run, h.t, look);
       while (h.thrown < h.times.length && h.t >= h.times[h.thrown]) throwBalloon();
       while (h.clue < h.clues.length && h.t >= h.clues[h.clue].at) clue(h.clues[h.clue++]);
       const left = T.SEEK_S - h.t, ck = $("#ck"); if (ck) { ck.textContent = D.clock(Math.ceil(left)); ck.classList.toggle("low", left <= 10); }
-      if (left <= 10 && !h.low) { h.low = true; play("tension", .4); }
+      const sec = Math.ceil(left); if (left <= T.TICK_S && left > 0 && sec !== h.tick) { h.tick = sec; play("tick", .6); } // the game's own last ten seconds: one tick a second
       if (left <= 0) timeUp();
     }
   }
   // the camera: follows the light, glides to the hider at the end
   const want = aim();
   if (glide) { glide.t += dt; const u = ease((glide.t - glide.wait) / glide.s); cam = { x: lerp(glide.a.x, want.x, u), y: lerp(glide.a.y, want.y, u), k: lerp(glide.a.k, want.k, u) }; if (glide.t >= glide.wait + glide.s) glide = null; }
-  else { const f = st === "hunt" ? 1 - Math.exp(-dt * 9) : 1; cam = { x: lerp(cam.x, want.x, f), y: lerp(cam.y, want.y, f), k: lerp(cam.k, want.k, f) }; }
+  else { const f = st === "hunt" ? 1 - Math.exp(-dt * 9) : st === "ex" ? 1 - Math.exp(-dt * 5) : 1; cam = { x: lerp(cam.x, want.x, f), y: lerp(cam.y, want.y, f), k: lerp(cam.k, want.k, f) }; }
 }
 function loop(m) { if (held) return; fit(); const dt = Math.min(.05, m / 1e3 - last || 0); last = m / 1e3; now += dt; step(dt); draw(); requestAnimationFrame(loop); }
 
@@ -304,7 +450,7 @@ function after() {
 // ---- touch: drag walks the light, a tap catches (or walks into the dark) ----
 for (const t of ["pointerup", "touchend", "click"]) addEventListener(t, wake, { passive: true }); // iPhones start sound when a finger lifts
 cv.addEventListener("pointerdown", e => {
-  if (st !== "hunt" || e.button > 0) return; wake(); count("touch");
+  if ((st !== "hunt" && st !== "ex") || e.button > 0) return; wake(); count("touch"); if (hunt && st === "hunt") hunt.touched = true;
   try { cv.setPointerCapture(e.pointerId); } catch (q) { /* a scripted touch */ }
   finger = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, at: now, moved: false }; walkTo = null;
 });
@@ -315,6 +461,7 @@ for (const n of ["pointercancel", "lostpointercapture"]) cv.addEventListener(n, 
 cv.addEventListener("touchmove", e => e.preventDefault(), { passive: false }); // in-app browsers close on a pull down
 cv.addEventListener("contextmenu", e => e.preventDefault());
 addEventListener("keydown", e => { if (st === "hunt" && /^(Arrow|Key[WASD])/.test(e.code) && e.target.tagName !== "INPUT") { keys[e.code] = 1; e.preventDefault(); } });
+addEventListener("keydown", e => { if ((st === "ex" || st === "ready") && (e.code === "Enter" || e.code === "Space") && e.target.tagName !== "BUTTON") { const b = $(".got"); if (b && !b.disabled) { e.preventDefault(); b.click(); } } });
 addEventListener("keyup", e => { delete keys[e.code]; });
 addEventListener("blur", () => { keys = {}; });
 $("#g").addEventListener("click", e => {
@@ -322,6 +469,9 @@ $("#g").addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return; wake(); if (b.id === "mu") { mute(); return; } play("button", .5);
   if (b.dataset.a === "go") start();
   else if (b.dataset.a === "have") haveGame(b);
+  else if (b.dataset.a === "skip") { count("example_skip", { at: ex.ph }); begin(); }
+  else if (b.dataset.a === "got") exGot();
+  else if (b.dataset.a === "go2") begin();
   else if (b.dataset.a === "retry") location.reload();
 });
 document.addEventListener("visibilitychange", () => { if (!snd.ctx) return; if (document.hidden) snd.ctx.suspend(); else snd.ctx.resume(); });
@@ -346,8 +496,9 @@ document.addEventListener("visibilitychange", () => { if (!snd.ctx) return; if (
   await new Promise(ok => setTimeout(ok, 40)); // after the first paint, not before it (no frame wait: a tab in the back gets none)
   const sceneP = img(`${API}/web/dares/${code}/scene`), stickP = pics & 2 ? img(`${API}/web/dares/${code}/sticker`).catch(() => null) : Promise.resolve(null);
   img("/d/art/balloon.webp").then(i => balloonArt = i).catch(() => {});
+  const exP = done ? null : loadExample(); if (!done) img("/play/art/hand.png").then(i => handArt = i).catch(() => {}); // the example's room and the hints' hand, beside the map
   try { scene = await sceneP; } catch (e) { return oops("This dare’s map is missing", `Get the game and dare ${esc(dare.owner.name)} back.`, "no_scene"); }
-  sticker = await stickP; fetchSounds();
+  sticker = await stickP; fetchSounds(); await exP;
   if (done) { // a reload, or the link opened again: the result, never a second try (and a try that didn't reach the server goes now)
     count("again", {}, true); const was = saved.sent === true; await send(); if (was) saved.tries = dare.tries;
     st = "after"; cam = aim(); after(); return;

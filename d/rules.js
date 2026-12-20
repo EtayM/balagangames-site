@@ -9,6 +9,7 @@
 
   var T = {
     SEEK_S: 90,                       // DareConfig.SEEK_S: one try is 1:30
+    TICK_S: 10,                       // CountdownRules.URGENCY_WINDOW_S: the last seconds tick aloud, one a second
     MAP_PX: 2400,                     // the map in world px, its centre at 0,0
     SCENE_PX: 1200,                   // the baked scene picture: world / 2
     LIGHT_PX: 450,                    // NetConfig.SEEKER_VISION_RADIUS_PX: the looker's light, and HOT
