@@ -12,4 +12,4 @@ window.STORES = {
   appstore: { live: true, url: "https://apps.apple.com/app/id6824868469", pt: "129359339" },
 };
 // The trailer's YouTube id ("" hides the section). Loads only when a visitor presses play.
-window.TRAILER_ID = "NXsPhvSUwOg";
+window.TRAILER_ID = "vlt-PvGJLMc";
