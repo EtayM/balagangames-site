@@ -5,7 +5,11 @@
         "appIDs": ["WP83AHALW5.com.balagangames.sneaklings"],
         "components": [
           { "/": "/j", "comment": "room invites: /j?CODE (permanent link shape)" },
-          { "/": "/j/", "comment": "the same page after GitHub Pages' trailing-slash redirect" }
+          { "/": "/j/", "comment": "the same page after GitHub Pages' trailing-slash redirect" },
+          { "/": "/d", "comment": "dares: /d?CODE (iOS 1.7.0 and newer)" },
+          { "/": "/d/", "comment": "the same page after the trailing-slash redirect" },
+          { "/": "/f", "comment": "friend links: /f?CODE (iOS 1.7.0 and newer)" },
+          { "/": "/f/", "comment": "the same page after the trailing-slash redirect" }
         ]
       }
     ]
