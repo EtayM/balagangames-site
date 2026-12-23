@@ -33,4 +33,11 @@ assert.ok(!/(^|&)room=/.test(ref), ref);
 assert.strictEqual(C.redirectTarget(I.plan("android", S), S, link), C.trackedUrl("play", S, link));
 assert.strictEqual(C.redirectTarget(I.plan("ios", stores(1, 1, false)), stores(1, 1, false), link), "");
 assert.strictEqual(C.redirectTarget(I.plan("desktop", S), S, link), "");
+
+// Counted without saying who.
+const e = C.event("k", "42", { step: "open", tag: "fbai", store: "play" }, "2026-12-23T00:00:00Z");
+assert.strictEqual(e.event, "web_link");
+assert.strictEqual(e.distinct_id, "web-42");
+assert.deepStrictEqual(Object.keys(e.properties).sort(),
+  ["$geoip_disable", "$lib", "$process_person_profile", "web_step", "web_store", "web_tag"]);
 console.log("creator.js: all checks pass");

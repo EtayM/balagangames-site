@@ -15,6 +15,7 @@
 <script src="/stores.js"></script>
 <script src="/badges.js"></script>
 <script src="/j/invite.js"></script>
+<script src="/play/rules.js"></script>
 <script src="/c/creator.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
 </head>
@@ -38,6 +39,24 @@
   var dev = I.device(navigator.userAgent, navigator.maxTouchPoints);
   var p = I.plan(dev, S);
   var jump = C.redirectTarget(p, S, link);
+
+  // Counting: one small event for the visit and one for a store tap. No cookie, nothing about the person
+  // (privacy.html). Anything that goes wrong here is dropped: the way to the store comes first.
+  // "?tag&test=1" and automated browsers are not counted.
+  var KEY = "phc_zcsp7VXNwaRugpgqRnZ9poZTUWijazx6KFurhRV9rNyT", HOST = "https://eu.i.posthog.com/i/v0/e/"; // public, write-only
+  var visit = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2), once = {};
+  function count(step) {
+    if (once[step]) return; once[step] = 1;
+    try {
+      var body = JSON.stringify(C.event(KEY, visit, { step: step, tag: link.tag || "none", campaign: link.campaign,
+        device: dev, app: window.RoundRules.inApp(navigator.userAgent), store: p.main }, new Date().toISOString()));
+      if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { console.info("count", body); return; }
+      if (navigator.webdriver || /[?&]test=1(&|$)/.test(location.search)) return;
+      if (!navigator.sendBeacon(HOST, new Blob([body], { type: "text/plain" })))
+        fetch(HOST, { method: "POST", body: body, keepalive: true, mode: "no-cors" });
+    } catch (x) { /* a blocked count never stops the page */ }
+  }
+  count("open");
   if (jump) { location.replace(jump); }
   var verb = S.steam.releasesAt && Date.now() < Date.parse(S.steam.releasesAt) ? "Wishlist on" : "Get it on";
   var html = '<img class="logo" src="/img/logo.png" alt="Sneaklings" width="900" height="502">' +
@@ -51,7 +70,9 @@
     html += '<div class="scan"><img class="qr" alt="QR code for this page" src="' + qr.createDataURL(4, 0) +
       '"><p>Playing from your phone? Scan this. Free on ' + names + ".</p></div>";
   }
-  document.getElementById("card").innerHTML = html;
+  var card = document.getElementById("card");
+  card.innerHTML = html;
+  card.addEventListener("click", function (e) { if (e.target.closest(".stores a")) count("store"); });
 })();
 </script>
 </body>

@@ -41,7 +41,16 @@
     return trackedUrl(plan.main, stores, link);
   }
 
-  var api = { linkFromQuery: linkFromQuery, trackedUrl: trackedUrl, redirectTarget: redirectTarget };
+  // One step of one visit ("open", then "store" for a tap on a store button), counted as the web round counts
+  // (play/rules.js): no name, no cookie. Read with tools/marketing_dashboard/link_clicks.py in the game repo.
+  function event(key, visit, props, when) {
+    var R = typeof module !== "undefined" && module.exports ? require("../play/rules.js") : root.RoundRules;
+    var e = R.event(key, visit, props, when);
+    e.event = "web_link"; e.properties.$lib = "web-link";
+    return e;
+  }
+
+  var api = { linkFromQuery: linkFromQuery, trackedUrl: trackedUrl, redirectTarget: redirectTarget, event: event };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SneakCreator = api;
 })(this);
