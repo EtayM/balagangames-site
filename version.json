@@ -1,15 +1,15 @@
 {
   "android": {
     "latest": "1.7.0",
-    "online": "1.5.0"
+    "online": "1.6.0"
   },
   "ios": {
     "latest": "1.7.0",
-    "online": "1.5.0"
+    "online": "1.6.0"
   },
   "steam": {
     "latest": "1.7.0",
-    "online": "1.5.0"
+    "online": "1.6.0"
   },
   "note": "Daily challenges, dares and friends"
 }
