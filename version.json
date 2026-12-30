@@ -1,15 +1,15 @@
 {
   "android": {
     "latest": "1.8.1",
-    "online": "1.6.0"
+    "online": "1.7.0"
   },
   "ios": {
     "latest": "1.8.1",
-    "online": "1.6.0"
+    "online": "1.7.0"
   },
   "steam": {
     "latest": "1.8.1",
-    "online": "1.6.0"
+    "online": "1.7.0"
   },
   "note": "Pass the Brush and Endless Hunt"
 }
