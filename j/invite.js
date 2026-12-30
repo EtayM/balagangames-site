@@ -54,7 +54,22 @@
     return "On your phone instead? Scan this to join from there. Free on " + names.join(" and ") + ".";
   }
 
-  var api = { codeFromQuery: codeFromQuery, device: device, plan: plan, storeUrl: storeUrl, desktopScanLine: desktopScanLine };
+  // The link in the computer page's QR code: the same invite, marked, so a visit that goes on from a computer to a phone
+  // can be told from a new one. The game and codeFromQuery ignore the mark.
+  function phoneLink(origin, code) { return origin + "/j?" + code + "&from=pc"; }
+  function fromComputer(search) { return /[?&]from=pc(&|$)/.test(String(search || "")); }
+
+  // One step of one visit ("open", then "store" for a tap on a store button), counted as the web round counts
+  // (play/rules.js): no name, no cookie, and never the room's code, only whether there was one.
+  function event(key, visit, props, when) {
+    var R = typeof module !== "undefined" && module.exports ? require("../play/rules.js") : root.RoundRules;
+    var e = R.event(key, visit, props, when);
+    e.event = "web_invite"; e.properties.$lib = "web-invite";
+    return e;
+  }
+
+  var api = { codeFromQuery: codeFromQuery, device: device, plan: plan, storeUrl: storeUrl, desktopScanLine: desktopScanLine,
+    phoneLink: phoneLink, fromComputer: fromComputer, event: event };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SneakInvite = api;
 })(this);

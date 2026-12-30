@@ -27,3 +27,14 @@ assert.strictEqual(I.desktopScanLine({ phones: [] }), "Scan this with your phone
 assert.strictEqual(I.desktopScanLine({ phones: ["play"] }), "On your phone instead? Scan this to join from there. Free on Android.");
 assert.strictEqual(I.desktopScanLine({ phones: ["play", "appstore"] }), "On your phone instead? Scan this to join from there. Free on Android and iPhone.");
 console.log("desktopScanLine: all checks pass");
+
+// The computer's QR carries a mark that neither the page nor the game reads as part of the code.
+assert.strictEqual(I.phoneLink("https://balagangames.com", "QZ4K"), "https://balagangames.com/j?QZ4K&from=pc");
+assert.strictEqual(I.codeFromQuery("?QZ4K&from=pc"), "QZ4K");
+assert.strictEqual(I.fromComputer("?QZ4K&from=pc"), true);
+for (const q of ["?QZ4K", "", "?QZ4K&from=pcx", "?QZ4K&xfrom=pc"]) assert.strictEqual(I.fromComputer(q), false, q);
+const e = I.event("k", "42", { step: "open", device: "ios", room: "yes" }, "2026-12-30T00:00:00Z");
+assert.strictEqual(e.event, "web_invite");
+assert.strictEqual(e.properties.web_room, "yes");
+assert.ok(!JSON.stringify(e).includes("QZ4K"));
+console.log("counting: all checks pass");
