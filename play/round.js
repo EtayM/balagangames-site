@@ -160,7 +160,7 @@ function go(s) {
   if (s === "find") { docked = false; moss.lift = 1; }
   if (s === "catch") { $("#hook")?.remove(); monster.hit = 0; splash(monster, ["#b1e445", "#caef5c", "#83c034"]); flash = .35; play("catch", .8); play("splat", .5); navigator.vibrate?.(25); later(1.3, "paint"); }
   if (s === "paint") { monster.run = 0; monster.clear(); replay = { i: 0, k: 0, pos: null }; }
-  if (s === "hide") { apple.sq = apple.seen ? 0 : 1; apple.seen = 1; count("hide"); pick(next()); play("pop", .5); }
+  if (s === "hide") { settle(monster); apple.sq = apple.seen ? 0 : 1; apple.seen = 1; count("hide"); pick(next()); play("pop", .5); }
   if (s === "seek") { count("hid"); noise = play("tension", .45); }
   if (s === "past") { burst(apple.at, PARTY); play("phew", .7); play("confetti", .6); count("fooled"); later(1.5, "wanted"); }
   if (s === "wanted") { bounty = 0; walkers = HUNTERS.map((n, i) => ({ n, t: -.55 - i * .42, y: [1545, 1500, 1570, 1515, 1555][i], dir: i % 2 ? -1 : 1 })); picture(); play("splat", .45); count("wanted"); }
@@ -181,7 +181,15 @@ function hush() { noise?.stop(.25); noise = null; snd.loop?.stop(); snd.loop = n
 function pin() { const e = $(".stamp.small"); if (!e) return; const p = screen(moss.at[0], moss.at[1] - moss.h * .6 - 14); e.style.left = p[0] + "px"; e.style.top = p[1] - 20 + "px"; }
 
 // ---- the game's reveal: two rings close in, then the body peels up off the map ----
-function peel(b, wait, then) { for (const n of [0, 1]) rings.push({ b, t: -wait - n * .1 }); b.up = { t: -wait - .35, then }; }
+function peel(b, wait, then, loop) { if (!calm) for (const n of [0, 1]) rings.push({ b, t: -wait - n * .1 }); b.up = { t: -wait - .35, then, loop }; }
+// It loops where the visitor stays and looks (the game's PeelLoopRules, 3.3 s a turn): up, then 1.6 s flat, so they see it as a hunter would.
+const DOWN_S = 1.1, SETTLE_S = .25, FLAT_S = 1.6, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loopPeel(b) {
+  const u = b.up, k = clamp((u.t - DOWN_S) / SETTLE_S); if (!k) return;
+  b.lift = calm ? 0 : 1 - outCubic(k); if (!calm && k < 1) b.sq = -.6 * Math.sin(k * Math.PI);
+  if (k === 1 && u.last) b.up = null; else if (u.t >= DOWN_S + SETTLE_S + FLAT_S) peel(b, 0, null, true);
+}
+function settle(b) { if (!b.up?.loop) return; if (b.up.t <= 0 || b.lift < .01) { b.up = null; b.lift = 0; rings = rings.filter(r => r.b !== b); } else b.up.last = true; } // the page moves on: this turn is the last
 function splash(b, cs) { const h = b.h; splat = { b, cs, t: 0, drops: Array.from({ length: 6 }, (_, i) => { const a = -2.7 + i * .95 + Math.random() * .4, d = h * (.75 + Math.random() * .4); return { x: Math.cos(a) * d, y: Math.sin(a) * d * .8, r: h * (.05 + Math.random() * .04), c: cs[i % cs.length], s: i } }) }; }
 function blob(g, X, Y, r, seed, c, shine) { // a round splat with a few long arms, its shadow and a gloss
   if (r <= 0) return; const P = [], n = shine ? 30 : 12; for (let i = 0; i < n; i++) { const a = i / n * TAU + seed, arm = shine && { 2: 1.5, 8: 1.25, 13: 1.6, 19: 1.3, 25: 1.45 }[i], k = r * (arm || (shine ? .84 + .06 * Math.sin(i * 2.1 + seed) : .95 + .1 * Math.sin(i * 1.7 + seed))); P.push([Math.cos(a) * k, Math.sin(a) * k]); }
@@ -295,7 +303,7 @@ function step(dt) {
   if (to) { to.t += dt / to.s; const k = (to.out ? outCubic : ease)(to.t); for (const n of ["x", "y", "w"]) cam[n] = lerp(to.a[n], to.b[n], k); if (to.t >= 1) { cam = { ...to.b }; to = null; } }
   for (const b of apple ? [monster, moss, apple] : [monster, moss]) {
     b.sq *= Math.exp(-dt * 5); b.hit += dt;
-    if (b.up) { const was = b.up.t; b.up.t += dt; if (b.up.t > 0) { if (was <= 0) b.up.then?.(); b.lift = outBack(b.up.t / .3); if (b.up.t < .3) b.sq = .6 * Math.sin(b.up.t / .3 * Math.PI); else b.up = null; } }
+    if (b.up) { const was = b.up.t; b.up.t += dt; if (b.up.t > 0) { if (was <= 0) b.up.then?.(); b.lift = calm ? 1 : outBack(b.up.t / .3); if (b.up.t < .3) b.sq = calm ? 0 : .6 * Math.sin(b.up.t / .3 * Math.PI); else if (b.up.loop) loopPeel(b); else b.up = null; } }
   }
   flash = Math.max(0, flash - dt); rings = rings.filter(r => (r.t += dt) < .3); if (splat && (splat.t += dt) > 1.8) splat = null;
   for (const f of fx) { f.t += dt; f.vy += 700 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.a += dt * 6; } fx = fx.filter(f => f.t < 1.1);
@@ -308,7 +316,7 @@ function step(dt) {
     const k = clamp((t - .2) / 2.8), end = k * ops.W;
     while (replay.i < ops.length && ops[replay.i].a < end) { const o = ops[replay.i], n = k >= 1 ? o.s.length : Math.min(o.s.length, Math.ceil((end - o.a) / o.w * o.s.length)); for (; replay.k < n; replay.k++) dab(monster.g, o.t, o.s[replay.k][0], o.s[replay.k][1], o.r, o.c, o.o, replay.k); monster.dirty = 1; replay.pos = [...o.s[Math.max(0, n - 1)], o.c]; if (n < o.s.length) break; replay.i++; replay.k = 0; }
     if (!snd.loop && k > 0 && k < 1) snd.loop = play("brush", .35, 1.15, true);
-    if (k >= 1) { replay = null; hush(); peel(monster, 0, () => { play("pop", .5); count("watched"); }); }
+    if (k >= 1) { replay = null; hush(); peel(monster, 0, () => { play("pop", .5); count("watched"); }, true); }
   }
   if (pour) { pour.t += dt; const g = apple.g; g.globalCompositeOperation = "destination-over"; g.fillStyle = STEPS[0].c; g.beginPath(); g.arc(pour.x, pour.y, ease(pour.t / .5) * 300, 0, TAU); g.fill(); g.globalCompositeOperation = "source-over"; apple.dirty = 1; if (pour.t >= .5) { pour = null; finish(0); } }
   if (rush) { // about a third of a second a step

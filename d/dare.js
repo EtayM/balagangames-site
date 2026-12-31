@@ -192,18 +192,23 @@ function burst(at, cs, n = 46) { for (let i = 0; i < n; i++) { const a = Math.ra
 // ---- the peel (the game's RevealPeelRules): lift, grow, a paper edge in an ink ring, the dark copy left on the map, sparkles ----
 const P = { LIFT_S: .3, LIFT_PX: 14, GROW: .1, SQUASH: [-.07, .09], LAND_S: .25, LAND: [.08, -.08], PAPER: 4.2, INK: 1.9, SHADOW_GROW: 4.2, SHADOW_OFF: [8, 10], SHADOW_A: .72,
   SPARKS: 6, SPARK_S: .55, SPARK_FIRST: -150, SPARK_STEP: 24, SPARK_JIT: 6, SPARK_GAP: 3.75, SPARK_TRAVEL: 46, SPARK_PX: 10, SPARK_SHRINK: .4,
-  LOOP_S: 2.8, HOLD_S: 1.9 }; // the loop: up, held, settled, a breath, again
+  UP_S: .35, DOWN_S: 1.45, LOOP_S: 3.3 }; // the loop (the game's PeelLoopRules): two rings close in, up, held, then 1.6 s of the plain map, as whoever hunts there sees it
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches; // the same clock with nothing moving: lifted or flat
 const tints = {};
 function flat(c) { if (!tints[c]) { const m = tints[c] = mk(sticker.width, sticker.height), q = m.getContext("2d"); q.drawImage(sticker, 0, 0); q.globalCompositeOperation = "source-in"; q.fillStyle = c; q.fillRect(0, 0, m.width, m.height); } return tints[c]; }
 function pose() {
   if (!peel) return null; let s = now - peel.t; if (s < 0) return null;
-  if (peel.loop) s %= P.LOOP_S;
-  let lift = outBack(s / P.LIFT_S), sq = s < P.LIFT_S ? P.SQUASH.map(v => v * Math.sin(s / P.LIFT_S * Math.PI)) : [0, 0];
-  if (peel.loop && s > P.HOLD_S) { const k = clamp((s - P.HOLD_S) / P.LAND_S); lift *= 1 - outCubic(k); sq = k < 1 ? P.LAND.map(v => v * Math.sin(k * Math.PI)) : [0, 0]; }
-  return { lift, sq, s };
+  const first = !peel.loop || s < P.LOOP_S, down = P.DOWN_S - P.UP_S; let ring = -1;
+  if (peel.loop) { ring = s % P.LOOP_S; s = ring - P.UP_S; }
+  if (calm) return { lift: s >= 0 && !(peel.loop && s > down) ? 1 : 0, sq: [0, 0], s: 9, ring: -1 };
+  let lift = s > 0 ? outBack(s / P.LIFT_S) : 0, sq = s > 0 && s < P.LIFT_S ? P.SQUASH.map(v => v * Math.sin(s / P.LIFT_S * Math.PI)) : [0, 0];
+  if (peel.loop && s > down) { const k = clamp((s - down) / P.LAND_S); lift *= 1 - outCubic(k); sq = k < 1 ? P.LAND.map(v => v * Math.sin(k * Math.PI)) : [0, 0]; }
+  return { lift, sq, s: first ? s : 9, ring }; // s: the sparkles' clock, the first turn only
 }
 function drawPeel(g) {
-  const p = pose(); if (!p || p.lift < .005) return;
+  const p = pose(); if (!p) return;
+  if (p.ring >= 0) for (const n of [0, 1]) { const u = (p.ring - n * .1) / .3; if (u <= 0 || u >= 1) continue; g.globalAlpha = Math.sin(u * Math.PI); for (const [c, a, b] of [[INK, 12, 6], ["#35D0FF", 7, 3]]) { g.strokeStyle = c; g.lineWidth = lerp(a, b, u); g.beginPath(); g.arc(spot[0], spot[1], lerp(270, 64, outCubic(u)), 0, TAU); g.stroke(); } g.globalAlpha = 1; }
+  if (p.lift < .005) return;
   if (!sticker) { const b = Math.abs(Math.sin(now * 4)) * 26, X = spot[0], Y = spot[1] - size * .6 - b; g.beginPath(); g.moveTo(X, Y); g.lineTo(X - 34, Y - 46); g.lineTo(X + 34, Y - 46); g.closePath(); g.lineWidth = 8; g.strokeStyle = INK; g.stroke(); g.fillStyle = GOLD; g.fill(); return; } // no cut-out: point at the spot
   const L = p.lift, w0 = sticker.width / T.STICKER_PX_PER_WORLD, h0 = sticker.height / T.STICKER_PX_PER_WORLD, grow = 1 + P.GROW * L;
   const w = w0 * grow * (1 + p.sq[0]), h = h0 * grow * (1 + p.sq[1]), X = spot[0] - w / 2, Y = spot[1] + h0 / 2 - h - P.LIFT_PX * L;
@@ -433,7 +438,7 @@ async function send() {
   }
 }
 function after() {
-  st = "after"; t0 = now; glide = glide || { a: { ...cam }, t: 0, s: .8, wait: 0 }; peel = { t: peel ? now - .4 : now + .5, loop: true }; // already up: straight into the loop's hold
+  st = "after"; t0 = now; glide = glide || { a: { ...cam }, t: 0, s: .8, wait: 0 }; peel = { t: peel ? now - P.UP_S - P.SPARK_S : now + .5, loop: true }; // already up: straight into the loop's hold
   const f = saved.facts, found = !!f.found, name = dare.owner.name, title = esc(D.resultTitle(found, name));
   const t = found ? title.replace(/^YOU FOUND /, "YOU FOUND<br>") : title.replace(/ FOOLED YOU!$/, "<br>FOOLED YOU!");
   const tries = saved.tries || dare.tries || { n: 1, found: found ? 1 : 0 };
